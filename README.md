@@ -10,3 +10,7 @@ macOS / Linux:
 ```bash
 source .venv/bin/activate
 ```
+# Cài đặt các thư viện phụ thuộc
+```bash
+pip install -r requirements.txt
+```
