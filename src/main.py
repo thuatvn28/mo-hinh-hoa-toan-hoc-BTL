@@ -1,6 +1,6 @@
 from parse_pnml import parse_pnml
 from find_reachable_byBFS import find_reachable_byBFS
-from src.find_reachable_byBDD import find_reachable_byBDD
+from find_reachable_byBDD import find_reachable_byBDD
 
 # ======================================================================
 # CHẠY THỬ
