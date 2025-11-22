@@ -1,0 +1,5 @@
+# Thư mục môi trường ảo
+.venv/
+# Thư mục lưu cache và bytecode của Python
+__pycache__/
+*.pyc.

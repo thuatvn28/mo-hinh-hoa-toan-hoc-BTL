@@ -1,0 +1,2 @@
+graphviz==0.21
+pyeda==0.29.0
