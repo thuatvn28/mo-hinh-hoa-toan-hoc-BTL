@@ -12,7 +12,6 @@ if __name__ == "__main__":
     # 1. Chạy bộ phân tích
     my_petri_net = parse_pnml(file_name)
     if my_petri_net:
-        print("\n--- Kết quả Nhiệm Vụ 1 ---")
         print(my_petri_net)
 
         # --- Chạy Nhiệm Vụ 2 ---
@@ -21,7 +20,7 @@ if __name__ == "__main__":
         # --- Chạy Nhiệm Vụ 3 ---
         bdd_reachable_states = find_reachable_byBDD(my_petri_net)
 
-        print(f"Phương pháp BFS Tường minh (Task 2):")
+        print(f"\nPhương pháp BFS Tường minh (Task 2):")
         print(f"  > Tổng số trạng thái tìm được: {len(bfs_states)}")
 
         print(f"\nPhương pháp BDD Tượng trưng (Task 3):")
