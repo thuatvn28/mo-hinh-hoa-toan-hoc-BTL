@@ -358,7 +358,7 @@ if __name__ == "__main__":
         print(
             f"  > Tổng số trạng thái tìm được: {bdd_reachable_states.satisfy_count()}"
         )
-
+        print("HELO")
         if len(bfs_states) == bdd_reachable_states.satisfy_count():
             print("\nOK: Cả hai phương pháp tìm ra cùng một số lượng trạng thái!")
         else:
