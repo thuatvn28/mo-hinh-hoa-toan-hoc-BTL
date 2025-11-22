@@ -1,6 +1,12 @@
 # Tạo và kích hoạt môi trường ảo venv
-## Tạo và kích hoạt môi trường ảo venv
-### Tạo và kích hoạt môi trường ảo venv
+```bash
 python -m venv .venv
-Window: .venv\Scripts\activate
-macOS / Linux: source .venv/bin/activate
+```
+Window: 
+```bash
+.venv\Scripts\activate
+```
+macOS / Linux: 
+```bash
+source .venv/bin/activate
+```
