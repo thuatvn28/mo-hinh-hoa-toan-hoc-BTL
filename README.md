@@ -70,9 +70,9 @@ Thay vì chỉ lưu trữ dữ liệu thô, module này được thiết kế t�
 * **`class Arc`**: Đại diện cho một Cung nối, chứa thông tin `source_id` (nguồn) và `target_id` (đích).
 
 ### 2. Lớp Chính: `class PetriNet`
-Đây là lớp quan trọng nhất, hoạt động như một "thùng chứa" (container) thông minh cho toàn bộ mạng lưới.
+Đây là lớp hoạt động như một "thùng chứa" (container) cho toàn bộ mạng lưới.
 
-#### a. Cấu trúc dữ liệu tối ưu (`__init__`)
+#### Cấu trúc dữ liệu (`__init__`)
 Module duy trì hai hệ thống lưu trữ song song để tối ưu hóa hiệu năng truy xuất:
 
 ```python
@@ -93,3 +93,31 @@ self.pre: Dict[str, Set[str]] = {}       # Tập hợp đầu vào của mỗi T
 self.post: Dict[str, Set[str]] = {}      # Tập hợp đầu ra của mỗi Transition
 ```
 Lý do thiết kế: `self.pre` và `self.post` đóng vai trò như bảng tra cứu tốc độ cao. Thuật toán BFS/BDD có thể lấy ngay lập tức danh sách các Place cần thiết để kích hoạt một Transition mà không cần duyệt lại toàn bộ danh sách cung, giúp giảm độ phức tạp thuật toán.
+
+##### Quyết định thiết kế (Design Decisions):
+* Sử dụng *Dictionary (Hash Map)* cho `places` và `transitions` để tối ưu hóa việc truy xuất theo ID về độ phức tạp $O(1)$, giúp quá trình parsing file lớn không bị chậm.
+* Sử dụng *Set (Hash Set)* cho `pre` và `post` conditions để tận dụng các phép toán tập hợp mạnh mẽ của Python (`issubset`, `union`, `difference`), yếu tố cốt lõi giúp thuật toán BFS và BDD đạt hiệu suất cao.
+
+#### Quản lý Chuyển tiếp (`add_transition`)
+Hàm này thực hiện nhiều việc hơn là chỉ lưu trữ dữ liệu. Nó đóng vai trò **khởi tạo cấu trúc đồ thị**.
+
+```python
+def add_transition(self, trans: Transition):
+    self.transitions[trans.id] = trans
+    # KHỞI TẠO CẤU TRÚC ĐỒ THỊ:
+    # Tạo trước các tập hợp rỗng cho đầu vào (pre) và đầu ra (post)
+    self.pre[trans.id] = set()
+    self.post[trans.id] = set()
+```
+
+#### Xử lý Logic Cung (add_arc)
+Hàm này thực hiện nhiều việc hơn là chỉ lưu trữ dữ liệu. Nó đóng vai trò **khởi tạo cấu trúc đồ thị**.
+
+```python
+def add_transition(self, trans: Transition):
+    self.transitions[trans.id] = trans
+    # KHỞI TẠO CẤU TRÚC ĐỒ THỊ:
+    # Tạo trước các tập hợp rỗng cho đầu vào (pre) và đầu ra (post)
+    self.pre[trans.id] = set()
+    self.post[trans.id] = set()
+```
