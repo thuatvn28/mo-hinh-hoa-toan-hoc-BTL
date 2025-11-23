@@ -70,7 +70,7 @@ Thay vì chỉ lưu trữ dữ liệu thô, module này được thiết kế t�
 * **`class Arc`**: Đại diện cho một Cung nối, chứa thông tin `source_id` (nguồn) và `target_id` (đích).
 
 ### 2. Lớp Chính: `class PetriNet`
-Đây là lớp hoạt động như một "thùng chứa" (container) cho toàn bộ mạng lưới.
+Lớp hoạt động như một "thùng chứa" (container) cho toàn bộ mạng lưới.
 
 #### Cấu trúc dữ liệu (`__init__`)
 Module duy trì hai hệ thống lưu trữ song song để tối ưu hóa hiệu năng truy xuất:
@@ -92,9 +92,8 @@ self.initial_marking: Set[str] = set()
 self.pre: Dict[str, Set[str]] = {}       # Tập hợp đầu vào của mỗi Transition
 self.post: Dict[str, Set[str]] = {}      # Tập hợp đầu ra của mỗi Transition
 ```
-Lý do thiết kế: `self.pre` và `self.post` đóng vai trò như bảng tra cứu tốc độ cao. Thuật toán BFS/BDD có thể lấy ngay lập tức danh sách các Place cần thiết để kích hoạt một Transition mà không cần duyệt lại toàn bộ danh sách cung, giúp giảm độ phức tạp thuật toán.
-
-##### Quyết định thiết kế (Design Decisions):
+Lý do thiết kế:
+* `self.pre` và `self.post` đóng vai trò như bảng tra cứu tốc độ cao. Thuật toán BFS/BDD có thể lấy ngay lập tức danh sách các Place cần thiết để kích hoạt một Transition mà không cần duyệt lại toàn bộ danh sách cung, giúp giảm độ phức tạp thuật toán.
 * Sử dụng *Dictionary (Hash Map)* cho `places` và `transitions` để tối ưu hóa việc truy xuất theo ID về độ phức tạp $O(1)$, giúp quá trình parsing file lớn không bị chậm.
 * Sử dụng *Set (Hash Set)* cho `pre` và `post` conditions để tận dụng các phép toán tập hợp mạnh mẽ của Python (`issubset`, `union`, `difference`), yếu tố cốt lõi giúp thuật toán BFS và BDD đạt hiệu suất cao.
 
@@ -110,14 +109,60 @@ def add_transition(self, trans: Transition):
     self.post[trans.id] = set()
 ```
 
-#### Xử lý Logic Cung (add_arc)
-Hàm này thực hiện nhiều việc hơn là chỉ lưu trữ dữ liệu. Nó đóng vai trò **khởi tạo cấu trúc đồ thị**.
+#### Xử lý Logic Cung (`add_arc`)
+Hàm chuyển đổi danh sách cung tuyến tính thành logic vận hành của mạng khi đọc file.
+```python
+def add_arc(self, arc: Arc):
+    self.arcs.append(arc) # Lưu vào danh sách thô (để in ấn/debug)
+
+    # PHÂN LOẠI VÀ XÂY DỰNG LOGIC:
+    
+    # 1. Cung đi từ Place -> Transition (Điều kiện kích hoạt - Pre)
+    if arc.source_id in self.places and arc.target_id in self.transitions:
+        self.pre[arc.target_id].add(arc.source_id)
+
+    # 2. Cung đi từ Transition -> Place (Hệ quả kích hoạt - Post)
+    elif arc.source_id in self.transitions and arc.target_id in self.places:
+        self.post[arc.source_id].add(arc.target_id)
+```
+* **Cơ chế hoạt động:** Thay vì để các thuật toán (BFS/BDD) phải tự đi tìm xem "cung này nối cái gì với cái gì" mỗi lần chạy, hàm này phân loại ngay lập tức:
+    * `self.pre[t]`: Chứa tất cả các token cần phải thu hồi khi `Transition` khai hỏa.
+    * `self.post[t]`: Chứa tất cả các token sẽ được sinh ra khi `Transition` khai hỏa.
+
+#### Thiết lập Trạng thái Đầu (`set_initial_marking`)
+Hàm thiết lập điểm xuất phát ($M_0$) cho toàn bộ quá trình phân tích.
+```python
+def set_initial_marking(self, place_id: str):
+    # Kiểm tra an toàn: Chỉ thêm nếu Place thực sự tồn tại
+    if place_id in self.places:
+        self.initial_marking.add(place_id)
+    else:
+        print(f"Cảnh báo: Đánh dấu ban đầu cho Vị trí không tồn tại '{place_id}'")
+```
+* **Tính chất**: Sử dụng `Set` để lưu trữ đảm bảo tính duy nhất. Trong mạng 1-safe, dù file input có lỡ khai báo trùng lặp (<initialMarking> xuất hiện 2 lần cho cùng 1 chỗ), logic chương trình vẫn đúng (chỉ lưu 1 lần).
+
+#### Kiểm tra Nhất quán (`verify_consistency`)
+Hàm này đóng vai trò là chốt chặn an toàn (Sanity Check) cho **Task 1**. Nó duyệt qua toàn bộ danh sách cung đã lưu trữ để kiểm tra tính toàn vẹn của cấu trúc mạng.
 
 ```python
-def add_transition(self, trans: Transition):
-    self.transitions[trans.id] = trans
-    # KHỞI TẠO CẤU TRÚC ĐỒ THỊ:
-    # Tạo trước các tập hợp rỗng cho đầu vào (pre) và đầu ra (post)
-    self.pre[trans.id] = set()
-    self.post[trans.id] = set()
+def verify_consistency(self):
+    # Tạo một tập hợp chứa tất cả các ID hợp lệ (Places + Transitions)
+    all_nodes = self.places.keys() | self.transitions.keys()
+
+    errors_found = False
+    for arc in self.arcs:
+        # Kiểm tra nguồn cung
+        if arc.source_id not in all_nodes:
+            print(f"Lỗi: Nguồn '{arc.source_id}' không tồn tại.")
+            errors_found = True
+            
+        # Kiểm tra đích cung
+        if arc.target_id not in all_nodes:
+            print(f"Lỗi: Đích '{arc.target_id}' không tồn tại.")
+            errors_found = True
+            
+    return not errors_found
 ```
+Mục đích:
+* Đảm bảo rằng mọi cung đều kết nối với các Nút (Node) thực sự tồn tại trong mạng.
+* Ngăn chặn các lỗi "dangling pointer" (con trỏ treo) hoặc lỗi runtime khi chạy thuật toán duyệt đồ thị sau này.
