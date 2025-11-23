@@ -1,4 +1,4 @@
-# Tạo và kích hoạt môi trường ảo venv
+## Tạo và kích hoạt môi trường ảo venv
 ```bash
 python -m venv .venv
 ```
@@ -10,11 +10,11 @@ macOS / Linux:
 ```bash
 source .venv/bin/activate
 ```
-# Cài đặt các thư viện cần thiết
+## Cài đặt các thư viện cần thiết
 ```bash
 pip install -r requirements.txt
 ```
-# Hướng dẫn chạy chương trình
+## Hướng dẫn chạy chương trình
 1.  **Chuẩn bị:**
     Tải và mở thư mục gốc của dự án
 2.  **Chạy chương trình chính:**
@@ -169,7 +169,7 @@ Mục đích:
 
 ## 📗 Module: `parse_pnml.py`
 
-Module này thực hiện **Task 1** của dự án. Nó hoạt động như một "thông dịch viên", chuyển đổi dữ liệu thô từ file XML (`.pnml`) thành các đối tượng Python (`PetriNet`) mà chương trình có thể hiểu và xử lý được.
+Module này thực hiện **Task 1** của dự án, chuyển đổi dữ liệu thô từ file XML (`.pnml`) thành các đối tượng Python (`PetriNet`) mà chương trình có thể hiểu và xử lý được.
 
 ### Các thành phần chính
 
@@ -210,3 +210,51 @@ Quy trình xử lý dữ liệu diễn ra theo các bước tuần tự sau:
 4.  **Xử lý Lỗi (Error Handling):**
     * `ET.ParseError`: Bắt lỗi nếu file XML bị hỏng (cú pháp sai).
     * `FileNotFoundError`: Bắt lỗi nếu đường dẫn file không đúng.
+
+## 📙 Module: `find_reachable_byBFS.py`
+
+Module này thực hiện **Task 2** của dự án: Tính toán tường minh (Explicit) không gian trạng thái của mạng Petri bằng thuật toán **Breadth-First Search (BFS)**.
+
+### Mục tiêu
+Liệt kê toàn bộ các trạng thái (markings) có thể tới được từ trạng thái ban đầu bằng cách duyệt qua từng trạng thái một.
+
+### Thiết kế Giải thuật
+
+Thuật toán sử dụng mô hình "vết dầu loang" để khám phá không gian trạng thái.
+
+#### 1. Khởi tạo
+* Sử dụng `deque` (Double-ended Queue) từ thư viện `collections` để làm hàng đợi (queue) cho BFS. `deque` được chọn vì thao tác `popleft()` (lấy phần tử đầu) có độ phức tạp $O(1)$, nhanh hơn nhiều so với `list` ($O(N)$).
+* Sử dụng `Set` để lưu trữ danh sách các trạng thái đã thăm (`visited`). Điều này cực kỳ quan trọng để tránh lặp vô hạn và giảm thời gian kiểm tra trùng lặp xuống $O(1)$.
+* **Quan trọng:** Các trạng thái được lưu dưới dạng `frozenset`.
+    * `set` trong Python là mutable (có thể thay đổi) nên không thể hash được và không thể thêm vào một `set` khác.
+    * `frozenset` là immutable (bất biến), cho phép hash và lưu trữ an toàn trong tập `visited`.
+
+#### 2. Vòng lặp BFS (BFS Loop)
+Quá trình duyệt diễn ra như sau:
+
+```python
+while q:
+    # 1. Lấy trạng thái đầu tiên ra khỏi hàng đợi
+    current_marking = q.popleft()
+
+    # 2. Duyệt qua TẤT CẢ các transition trong mạng
+    for trans_id in net.transitions.keys():
+        
+        # 3. KIỂM TRA KÍCH HOẠT (Enabled Check)
+        # Lấy tập hợp các Place đầu vào (Pre-set) của transition
+        input_places = net.pre[trans_id]
+        
+        # Kiểm tra xem current_marking có chứa đủ các token đầu vào không
+        # Sử dụng issubset() của Set (được tối ưu hóa cao trong CPython)
+        if input_places.issubset(current_marking):
+            
+            # 4. KHAI HỎA (Fire) & TÍNH TRẠNG THÁI MỚI
+            # Công thức: New = (Current - Pre) U Post
+            output_places = net.post[trans_id]
+            new_state = frozenset(current_marking - input_places | output_places)
+            
+            # 5. KIỂM TRA ĐÃ THĂM
+            if new_state not in visited:
+                q.append(new_state)
+                visited.add(new_state)
+```

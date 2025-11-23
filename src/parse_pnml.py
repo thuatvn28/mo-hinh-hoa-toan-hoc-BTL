@@ -15,7 +15,6 @@ def parse_pnml(file_path: str) -> PetriNet | None:
         root = tree.getroot()
 
         # Dùng .// để tìm TẤT CẢ các thẻ con, bất kể chúng lồng sâu bao nhiêu
-        # Cảnh báo: Cách này không xử lý XML namespace.
         # Nếu file PNML phức tạp hơn, sẽ cần xử lý namespace.
 
         # Nút
