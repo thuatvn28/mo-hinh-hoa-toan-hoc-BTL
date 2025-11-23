@@ -167,7 +167,7 @@ Mục đích:
 * Đảm bảo rằng mọi cung đều kết nối với các Nút (Node) thực sự tồn tại trong mạng.
 * Ngăn chặn các lỗi "dangling pointer" (con trỏ treo) hoặc lỗi runtime khi chạy thuật toán duyệt đồ thị sau này.
 
-## 📗 Module: `parse_pnml.py`
+## 📗 Module: `parse_pnml.py` 
 
 Module này thực hiện **Task 1** của dự án, chuyển đổi dữ liệu thô từ file XML (`.pnml`) thành các đối tượng Python (`PetriNet`) mà chương trình có thể hiểu và xử lý được.
 
@@ -223,8 +223,8 @@ Liệt kê toàn bộ các trạng thái (markings) có thể tới được t�
 Thuật toán sử dụng mô hình "vết dầu loang" để khám phá không gian trạng thái.
 
 #### 1. Khởi tạo
-* Sử dụng `deque` (Double-ended Queue) từ thư viện `collections` để làm hàng đợi (queue) cho BFS. `deque` được chọn vì thao tác `popleft()` (lấy phần tử đầu) có độ phức tạp $O(1)$, nhanh hơn nhiều so với `list` ($O(N)$).
-* Sử dụng `Set` để lưu trữ danh sách các trạng thái đã thăm (`visited`). Điều này cực kỳ quan trọng để tránh lặp vô hạn và giảm thời gian kiểm tra trùng lặp xuống $O(1)$.
+* Sử dụng `deque` (Double-ended Queue) từ thư viện `collections` để làm hàng đợi (queue) cho BFS. 
+* Sử dụng `Set` để lưu trữ danh sách các trạng thái đã thăm (`visited`) tránh lặp vô hạn và giảm thời gian kiểm tra trùng lặp xuống $O(1)$.
 * **Quan trọng:** Các trạng thái được lưu dưới dạng `frozenset`.
     * `set` trong Python là mutable (có thể thay đổi) nên không thể hash được và không thể thêm vào một `set` khác.
     * `frozenset` là immutable (bất biến), cho phép hash và lưu trữ an toàn trong tập `visited`.
@@ -258,3 +258,55 @@ while q:
                 q.append(new_state)
                 visited.add(new_state)
 ```
+
+## 📕 Module: `find_reachable_byBDD.py` 
+
+Module này thực hiện **Task 3** của dự án: Tính toán tượng trưng (Symbolic) không gian trạng thái sử dụng **Binary Decision Diagrams (BDD)**.
+
+
+### Thư viện sử dụng
+* `pyeda` (Python Electronic Design Automation): Một thư viện mạnh mẽ để làm việc với đại số Boolean và BDD.
+
+### Thiết kế Giải thuật
+
+#### 1. Mã hóa Tượng trưng (Symbolic Encoding)
+Thay vì lưu trữ từng trạng thái riêng lẻ, chúng ta mã hóa toàn bộ tập hợp trạng thái bằng các hàm Boolean.
+* **Biến trạng thái:** Với mỗi Place $p_i$, ta tạo ra 2 biến BDD:
+    * $v_i$: Đại diện cho trạng thái hiện tại (Current State).
+    * $v'_i$ (v_prime): Đại diện cho trạng thái tiếp theo (Next State).
+* **Trạng thái đầu:** Được mã hóa thành một biểu thức logic `initial_state` (ví dụ: $v_1 \land \neg v_2 \land v_3 \dots$).
+
+#### 2. Xây dựng Quan hệ Chuyển tiếp (Transition Relation - TR)
+TR là một BDD khổng lồ mô tả "luật chơi" của toàn bộ mạng.
+$$TR = \bigvee_{t \in T} (Pre_t \land Post_t \land Frame_t)$$
+
+Trong đó, với mỗi transition $t$:
+* **Pre-condition ($Pre_t$):** Điều kiện kích hoạt (các Place đầu vào phải có token).
+* **Post-condition ($Post_t$):** Trạng thái sau khi kích hoạt (các Place đầu ra sẽ có token).
+* **Frame Condition ($Frame_t$):** Rất quan trọng. Quy định rằng các Place *không liên quan* đến transition $t$ phải giữ nguyên giá trị (không đổi) khi chuyển từ $v$ sang $v'$.
+
+#### 3. Vòng lặp Điểm bất động (Fixed-Point Iteration)
+Thay vì duyệt từng bước, thuật toán tính toán toàn bộ tập hợp trạng thái mới trong một bước duy nhất (Symbolic Image Computation).
+
+```python
+Reachable = initial_state # Bắt đầu với tập trạng thái đầu
+while True:
+    OldReachable = Reachable
+    
+    # TÍNH TOÁN ẢNH (Image Computation):
+    # 1. (OldReachable & TR): Tìm tất cả cặp (v, v') hợp lệ theo luật chơi.
+    # 2. .smoothing(v): Loại bỏ biến v, chỉ giữ lại v' (các trạng thái mới).
+    # 3. .compose(): Đổi tên biến v' thành v để chuẩn bị cho vòng lặp sau.
+    New_states = (OldReachable & TR).smoothing(v).compose(v_prime_to_v)
+    
+    # HỢP NHẤT (Union):
+    Reachable = OldReachable | New_states
+    
+    # KIỂM TRA HỘI TỤ:
+    # Nếu tập trạng thái không còn nở rộng thêm được nữa -> Dừng lại.
+    if Reachable.equivalent(OldReachable):
+        break
+```
+**Phân tích Hiệu năng**
+* **Ưu điểm**: Có khả năng xử lý không gian trạng thái bùng nổ (State Space Explosion). Một node BDD có thể đại diện cho hàng ngàn trạng thái giống nhau.
+* **Nhược điểm**: Chi phí khởi tạo (xây dựng TR) rất lớn. Với các mạng nhỏ và đơn giản (ít trạng thái), BDD thường chạy chậm hơn BFS do overhead của việc quản lý cấu trúc dữ liệu phức tạp.
