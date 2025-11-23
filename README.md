@@ -54,7 +54,7 @@ Mã nguồn được chia thành các module biệt lập để dễ quản lý 
     * Sử dụng thư viện `pyeda` để tính toán điểm bất động (Fixed-point iteration).
     * Tối ưu hóa tính toán trên không gian trạng thái lớn.
 
-## 📘 Chi tiết Module: `petrinet_model.py`
+## 📘 Module: `petrinet_model.py`
 
 Module này đóng vai trò là **xương sống (backbone)** của toàn bộ dự án. Nó định nghĩa các cấu trúc dữ liệu cốt lõi để biểu diễn một mạng Petri trong bộ nhớ máy tính.
 
@@ -166,3 +166,47 @@ def verify_consistency(self):
 Mục đích:
 * Đảm bảo rằng mọi cung đều kết nối với các Nút (Node) thực sự tồn tại trong mạng.
 * Ngăn chặn các lỗi "dangling pointer" (con trỏ treo) hoặc lỗi runtime khi chạy thuật toán duyệt đồ thị sau này.
+
+## 📗 Module: `parse_pnml.py`
+
+Module này thực hiện **Task 1** của dự án. Nó hoạt động như một "thông dịch viên", chuyển đổi dữ liệu thô từ file XML (`.pnml`) thành các đối tượng Python (`PetriNet`) mà chương trình có thể hiểu và xử lý được.
+
+### Các thành phần chính
+
+#### Thư viện sử dụng
+* `xml.etree.ElementTree`: Thư viện chuẩn của Python dùng để phân tích cú pháp XML. Được chọn vì tính đơn giản, hiệu quả và không yêu cầu cài đặt thêm (built-in).
+
+#### Hàm chính: `parse_pnml(file_path)`
+
+Quy trình xử lý dữ liệu diễn ra theo các bước tuần tự sau:
+
+1.  **Khởi tạo:**
+    * Tạo một đối tượng `PetriNet` rỗng để chứa dữ liệu.
+    * Sử dụng `ET.parse(file_path)` để đọc file và tạo cây XML (ElementTree).
+
+2.  **Duyệt cây XML (Parsing Loop):**
+    Hàm sử dụng phương thức `.findall()` với XPath (`.//tag`) để tìm kiếm các thẻ cần thiết bất kể chúng nằm sâu bao nhiêu trong cấu trúc file.
+
+    * **Bước 2a - Đọc Vị trí (Places):**
+        * Tìm tất cả thẻ `<place>`.
+        * Lấy thuộc tính `id`.
+        * Kiểm tra thẻ con `<initialMarking>` để xác định trạng thái đầu (token).
+        * Gọi `net.add_place()` và `net.set_initial_marking()`.
+
+    * **Bước 2b - Đọc Chuyển tiếp (Transitions):**
+        * Tìm tất cả thẻ `<transition>`.
+        * Lấy thuộc tính `id`.
+        * Gọi `net.add_transition()`. *Lưu ý: Bước này cũng tự động khởi tạo cấu trúc đồ thị `pre`/`post` rỗng.*
+
+    * **Bước 2c - Đọc Cung (Arcs):**
+        * Tìm tất cả thẻ `<arc>`.
+        * Lấy các thuộc tính `id`, `source`, `target`.
+        * Gọi `net.add_arc()`. *Lưu ý: Bước này kích hoạt logic "biên dịch" để điền dữ liệu vào cấu trúc `pre`/`post`.*
+
+3.  **Kiểm tra Nhất quán (Validation):**
+    * Sau khi đọc xong, gọi `net.verify_consistency()` để đảm bảo dữ liệu toàn vẹn.
+    * Nếu phát hiện lỗi (ví dụ: cung trỏ đến ID không tồn tại), hàm sẽ trả về `None` để ngăn chương trình chạy tiếp với dữ liệu sai.
+
+4.  **Xử lý Lỗi (Error Handling):**
+    * `ET.ParseError`: Bắt lỗi nếu file XML bị hỏng (cú pháp sai).
+    * `FileNotFoundError`: Bắt lỗi nếu đường dẫn file không đúng.
