@@ -53,3 +53,34 @@ Mã nguồn được chia thành các module biệt lập để dễ quản lý 
     * Mã hóa trạng thái và chuyển tiếp bằng biến Boolean.
     * Sử dụng thư viện `pyeda` để tính toán điểm bất động (Fixed-point iteration).
     * Tối ưu hóa tính toán trên không gian trạng thái lớn.
+
+## 📘 Chi tiết Module: `petrinet_model.py`
+
+Module này đóng vai trò là **xương sống (backbone)** của toàn bộ dự án. Nó định nghĩa các cấu trúc dữ liệu cốt lõi để biểu diễn một mạng Petri trong bộ nhớ máy tính.
+
+Thay vì chỉ lưu trữ dữ liệu thô, module này được thiết kế tối ưu để hỗ trợ các thuật toán tìm kiếm (BFS, BDD) chạy hiệu quả nhất.
+
+### 1. Các Lớp Cơ Bản (Basic Classes)
+Đây là các thành phần nhỏ nhất cấu thành nên mạng:
+
+* **`class Place`**: Đại diện cho một Vị trí.
+    * Chứa `id` (định danh duy nhất).
+    * Phương thức `__repr__` được ghi đè để hiển thị đẹp mắt khi debug (ví dụ: `Place(id='p1')`).
+* **`class Transition`**: Đại diện cho một Chuyển tiếp.
+* **`class Arc`**: Đại diện cho một Cung nối, chứa thông tin `source_id` (nguồn) và `target_id` (đích).
+
+### 2. Lớp Chính: `class PetriNet`
+Đây là lớp quan trọng nhất, hoạt động như một "thùng chứa" (container) thông minh cho toàn bộ mạng lưới.
+
+#### a. Cấu trúc dữ liệu tối ưu (`__init__`)
+Module duy trì hai hệ thống lưu trữ song song để tối ưu hóa hiệu năng truy xuất:
+
+```python
+self.places: Dict[str, Place] = {}       # Tra cứu nhanh Place theo ID
+self.transitions: Dict[str, Transition] = {} # Tra cứu nhanh Transition theo ID
+self.arcs: list[Arc] = []                # Danh sách tuần tự (dùng cho in ấn/kiểm tra)
+self.initial_marking: Set[str] = set()   # Tập hợp các Place có token ban đầu
+
+# CẤU TRÚC TỐI ƯU CHO DUYỆT ĐỒ THỊ (O(1)):
+self.pre: Dict[str, Set[str]] = {}       # Tập hợp đầu vào của mỗi Transition
+self.post: Dict[str, Set[str]] = {}      # Tập hợp đầu ra của mỗi Transition
