@@ -65,7 +65,7 @@ Thay vì chỉ lưu trữ dữ liệu thô, module này được thiết kế t�
 
 * **`class Place`**: Đại diện cho một Vị trí.
     * Chứa `id` (định danh duy nhất).
-    * Phương thức `__repr__` được ghi đè để hiển thị đẹp mắt khi debug (ví dụ: `Place(id='p1')`).
+    * Phương thức `__repr__` được ghi đè để hiển thị khi debug (ví dụ: `Place(id='p1')`).
 * **`class Transition`**: Đại diện cho một Chuyển tiếp.
 * **`class Arc`**: Đại diện cho một Cung nối, chứa thông tin `source_id` (nguồn) và `target_id` (đích).
 
@@ -76,11 +76,20 @@ Thay vì chỉ lưu trữ dữ liệu thô, module này được thiết kế t�
 Module duy trì hai hệ thống lưu trữ song song để tối ưu hóa hiệu năng truy xuất:
 
 ```python
-self.places: Dict[str, Place] = {}       # Tra cứu nhanh Place theo ID
-self.transitions: Dict[str, Transition] = {} # Tra cứu nhanh Transition theo ID
-self.arcs: list[Arc] = []                # Danh sách tuần tự (dùng cho in ấn/kiểm tra)
-self.initial_marking: Set[str] = set()   # Tập hợp các Place có token ban đầu
+# Tra cứu nhanh Place theo ID
+self.places: Dict[str, Place] = {}   
+
+# Tra cứu nhanh Transition theo ID
+self.transitions: Dict[str, Transition] = {}
+
+# Danh sách tuần tự (dùng cho in ấn/kiểm tra), không cần tra cứu bằng ID
+self.arcs: list[Arc] = []               
+
+# Tập hợp các Place có token ban đầu
+self.initial_marking: Set[str] = set()   
 
 # CẤU TRÚC TỐI ƯU CHO DUYỆT ĐỒ THỊ (O(1)):
 self.pre: Dict[str, Set[str]] = {}       # Tập hợp đầu vào của mỗi Transition
 self.post: Dict[str, Set[str]] = {}      # Tập hợp đầu ra của mỗi Transition
+```
+Lý do thiết kế: `self.pre` và `self.post` đóng vai trò như bảng tra cứu tốc độ cao. Thuật toán BFS/BDD có thể lấy ngay lập tức danh sách các Place cần thiết để kích hoạt một Transition mà không cần duyệt lại toàn bộ danh sách cung, giúp giảm độ phức tạp thuật toán.
