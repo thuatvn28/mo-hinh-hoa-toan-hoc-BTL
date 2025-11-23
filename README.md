@@ -29,7 +29,7 @@ pip install -r requirements.txt
     * Tìm không gian trạng thái bằng thuật toán BFS (Task 2).
     * Tìm không gian trạng thái bằng thuật toán BDD (Task 3).
     * So sánh kết quả (số lượng trạng thái) và thời gian chạy giữa hai phương pháp.
-## 📂 Cấu trúc Dự án
+# 📂 Cấu trúc Dự án
 
 Mã nguồn được chia thành các module biệt lập để dễ quản lý và bảo trì:
 
@@ -40,7 +40,7 @@ Mã nguồn được chia thành các module biệt lập để dễ quản lý 
 * `find_reachable_byBDD.py`: Cài đặt thuật toán tính toán tượng trưng sử dụng Binary Decision Diagrams (BDD) với thư viện `pyeda` (Task 3).
 * `file.pnml`: File dữ liệu đầu vào mẫu (Mạng Petri).
 
-## ✨ Các tính năng đã thực hiện
+# ✨ Các tính năng đã thực hiện
 
 * **Task 1: PNML Parsing**
     * Đọc file chuẩn PNML.
