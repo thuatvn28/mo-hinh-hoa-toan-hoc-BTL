@@ -18,28 +18,6 @@ def disjunctionHelper(bdd_list):
     return res
 
 
-# def conjunctionHelper(bdd_list):
-#     if not bdd_list:
-#         return BDDONE
-#     if len(bdd_list) == 1:
-#         return bdd_list[0]
-#     mid = len(bdd_list) // 2
-#     left = conjunctionHelper(bdd_list[:mid])
-#     right = conjunctionHelper(bdd_list[mid:])
-#     return left & right
-
-
-# def disjunctionHelper(bdd_list):
-#     if not bdd_list:
-#         return BDDZERO
-#     if len(bdd_list) == 1:
-#         return bdd_list[0]
-#     mid = len(bdd_list) // 2
-#     left = disjunctionHelper(bdd_list[:mid])
-#     right = disjunctionHelper(bdd_list[mid:])
-#     return left | right
-
-
 def find_reachable_byBDD(net: PetriNet):
     print("\n------Start BDD!-------")
     start_time = time.time()
