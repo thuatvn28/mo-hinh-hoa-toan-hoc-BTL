@@ -1,4 +1,5 @@
 ## Tạo và kích hoạt môi trường ảo venv
+Mở thư mục gốc (Thư mục có chứa thư mục src)
 ```bash
 py -m venv .venv
 ```
@@ -285,6 +286,54 @@ Trong đó, với mỗi transition $t$:
 * **Post-condition ($Post_t$):** Trạng thái sau khi kích hoạt (các Place đầu ra sẽ có token).
 * **Frame Condition ($Frame_t$):** Quy định rằng các Place *không liên quan* đến transition $t$ phải giữ nguyên giá trị (không đổi) khi chuyển từ $v$ sang $v'$.
 
+```python
+for trans_id in net.transitions.keys():
+        pre = net.pre[trans_id]
+        post = net.post[trans_id]
+        # pre_only:  Các vị trí chỉ bị tiêu thụ (Token mất đi: 1 -> 0)
+        pre_only = pre - post
+
+        # post_only: Các vị trí chỉ được sinh ra (Token thêm vào: 0 -> 1)
+        post_only = post - pre
+
+        # loop:      Các vị trí vòng lặp (Vừa vào vừa ra: 1 -> 1).
+        #            Token bị lấy đi rồi trả lại ngay lập tức -> Coi như không đổi.
+        loop = pre & post
+
+        # unchanged: Các vị trí không liên quan đến transition này -> Giữ nguyên giá trị.
+        unchanged = set(place_ids) - (pre | post)
+
+        # ĐIỀU KIỆN KÍCH HOẠT (PRE-CONDITION)
+        # Logic Ràng buộc Chặt (Strict 1-safe Check):
+        # 1. [v[p] for p in pre]: Tất cả đầu vào PHẢI CÓ token (v = 1).
+        # 2. [~v[p] for p in post_only]: Tất cả đầu ra (nơi sắp nhận token) PHẢI ĐANG TRỐNG (v = 0).
+        #    -> Điều này ngăn chặn việc đẩy thêm token vào nơi đã có (vi phạm 1-safe).
+        pre_terms = [v[p] for p in pre] + [~v[p] for p in post_only]
+        pre_cond = conjunctionHelper(pre_terms) if pre_terms else BDDONE
+
+        # TRẠNG THÁI KẾ TIẾP (POST-CONDITION)
+        # Logic Cập nhật Trạng thái (State Update):
+        # 1. [v_prime[p] for p in post]: Đầu ra sẽ NHẬN được token (v' = 1).
+        # 2. [~v_prime[p] for p in pre_only]: Đầu vào (chỉ bị tiêu thụ) sẽ MẤT token (v' = 0).
+        post_terms = [v_prime[p] for p in post] + [~v_prime[p] for p in pre_only]
+        post_cond = conjunctionHelper(post_terms) if post_terms else BDDONE
+
+        # KHUNG CỐ ĐỊNH (FRAME CONDITION)
+        # Logic Giữ Nguyên (Conservation):
+        # Áp dụng cho cả 'unchanged' (không liên quan) và 'loop' (vòng lặp).
+        # Phép toán: ~(v ^ v') tương đương với XNOR (v == v').
+        # Nghĩa là: Trạng thái trước và sau phải GIỐNG HỆT NHAU.
+        frame_terms = [~(v[p] ^ v_prime[p]) for p in unchanged | loop]
+        frame_cond = conjunctionHelper(frame_terms) if frame_terms else BDDONE
+
+        # Gộp lại
+        tr_t = pre_cond & post_cond & frame_cond
+        tr_list.append(tr_t)
+
+    # TR là một BDD khổng lồ, đại diện cho TẤT CẢ các bước đi
+    TR = disjunctionHelper(tr_list) if tr_list else BDDZERO
+
+```
 #### 3. Vòng lặp Điểm bất động (Fixed-Point Iteration)
 Thay vì duyệt từng bước, thuật toán tính toán toàn bộ tập hợp trạng thái mới trong một bước duy nhất (Symbolic Image Computation).
 

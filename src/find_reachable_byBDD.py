@@ -55,31 +55,30 @@ def find_reachable_byBDD(net: PetriNet):
     for trans_id in net.transitions.keys():
         pre = net.pre[trans_id]
         post = net.post[trans_id]
+        # pre_only:  Các vị trí chỉ bị tiêu thụ (Token mất đi: 1 -> 0)
+        pre_only = pre - post
 
-        # Xây dựng luật cho transition 'trans_id'
-        # Luật = (Pre-condition) AND (Post-condition) AND (Frame)
+        # post_only: Các vị trí chỉ được sinh ra (Token thêm vào: 0 -> 1)
+        post_only = post - pre
 
-        # Pre-condition: AND of v[p] for p in pre (BDD)
-        pre_cond = conjunctionHelper([v[p] for p in pre]) if pre else BDDONE
-        # Post-condition: AND of v_prime[p] for p in post (BDD)
-        post_cond = conjunctionHelper([v_prime[p] for p in post]) if post else BDDONE
+        # loop:      Các vị trí vòng lặp (Vừa vào vừa ra: 1 -> 1).
+        # Token bị lấy đi rồi trả lại ngay lập tức -> Coi như không đổi.
+        loop = pre & post
 
-        # c. Frame (Phần không đổi):
-        # - Các place bị tiêu thụ (pre - post) sẽ là 0 (ở v_prime)
-        # - Các place không liên quan (not in pre | post) sẽ giữ nguyên giá trị
-
-        frame_cond_parts = []
-        consumed = pre - post
+        # unchanged: Các vị trí không liên quan đến transition này -> Giữ nguyên giá trị.
         unchanged = set(place_ids) - (pre | post)
 
-        for p in consumed:
-            frame_cond_parts.append(~v_prime[p])  # Phải là 0 ở trạng thái mới
+        # ĐIỀU KIỆN KÍCH HOẠT (PRE-CONDITION)
+        pre_terms = [v[p] for p in pre] + [~v[p] for p in post_only]
+        pre_cond = conjunctionHelper(pre_terms) if pre_terms else BDDONE
 
-        for p in unchanged:
-            # v[p] == v_prime[p] (giữ nguyên giá trị)
-            frame_cond_parts.append(~(v[p] ^ (v_prime[p])))
+        # TRẠNG THÁI KẾ TIẾP (POST-CONDITION)
+        post_terms = [v_prime[p] for p in post] + [~v_prime[p] for p in pre_only]
+        post_cond = conjunctionHelper(post_terms) if post_terms else BDDONE
 
-        frame_cond = conjunctionHelper(frame_cond_parts) if frame_cond_parts else BDDONE
+        # KHUNG CỐ ĐỊNH (FRAME CONDITION)
+        frame_terms = [~(v[p] ^ v_prime[p]) for p in unchanged | loop]
+        frame_cond = conjunctionHelper(frame_terms) if frame_terms else BDDONE
 
         # Gộp lại
         tr_t = pre_cond & post_cond & frame_cond
