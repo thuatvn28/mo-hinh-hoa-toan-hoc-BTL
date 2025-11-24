@@ -1,6 +1,6 @@
 ## Tạo và kích hoạt môi trường ảo venv
 ```bash
-python -m venv .venv
+py -m venv .venv
 ```
 Window: 
 ```bash
@@ -283,28 +283,60 @@ $$TR = \bigvee_{t \in T} (Pre_t \land Post_t \land Frame_t)$$
 Trong đó, với mỗi transition $t$:
 * **Pre-condition ($Pre_t$):** Điều kiện kích hoạt (các Place đầu vào phải có token).
 * **Post-condition ($Post_t$):** Trạng thái sau khi kích hoạt (các Place đầu ra sẽ có token).
-* **Frame Condition ($Frame_t$):** Rất quan trọng. Quy định rằng các Place *không liên quan* đến transition $t$ phải giữ nguyên giá trị (không đổi) khi chuyển từ $v$ sang $v'$.
+* **Frame Condition ($Frame_t$):** Quy định rằng các Place *không liên quan* đến transition $t$ phải giữ nguyên giá trị (không đổi) khi chuyển từ $v$ sang $v'$.
 
 #### 3. Vòng lặp Điểm bất động (Fixed-Point Iteration)
 Thay vì duyệt từng bước, thuật toán tính toán toàn bộ tập hợp trạng thái mới trong một bước duy nhất (Symbolic Image Computation).
 
 ```python
 Reachable = initial_state # Bắt đầu với tập trạng thái đầu
+# Tạo map để đổi tên v_prime -> v
+v_vars_list = list(v.values()) 
+# Mục đích: Chuẩn bị danh sách các biến 'v' (biến trạng thái hiện tại) 
+# để truyền vào hàm .smoothing().
+# Hàm smoothing cần biết chính xác các biến nào cần được "loại bỏ" (quantify out).
+
+v_prime_to_v_map = {v_prime[p]: v[p] for p in place_ids}
+# Mục đích: Tạo bản đồ (map) cho hàm .compose() (Đổi tên).
+# Cấu trúc: { biến_cần_thay_thế (v') : biến_thay_vào (v) }
+# Ví dụ: {'p1_prime': 'p1'}. Bản đồ này đảm bảo kết quả New_v_prime (ở dạng v')
+# được chuyển đổi về định dạng v để có thể gộp vào tập Reachable.
+
+i = 0
 while True:
+    i += 1
+    # B1: Lưu lại trạng thái của "vết dầu" trước khi loang để so sánh sau này
     OldReachable = Reachable
     
-    # TÍNH TOÁN ẢNH (Image Computation):
-    # 1. (OldReachable & TR): Tìm tất cả cặp (v, v') hợp lệ theo luật chơi.
-    # 2. .smoothing(v): Loại bỏ biến v, chỉ giữ lại v' (các trạng thái mới).
-    # 3. .compose(): Đổi tên biến v' thành v để chuẩn bị cho vòng lặp sau.
-    New_states = (OldReachable & TR).smoothing(v).compose(v_prime_to_v)
+    # B2: TÍNH TOÁN ẢNH (SYMBOLIC IMAGE COMPUTATION)
+    # -----------------------------------------------------------------------
+    # a. (OldReachable & TR):
+    #    - Lấy tập trạng thái đang đứng (OldReachable).
+    #    - Giao với "Luật chơi" (TR - Transition Relation).
+    #    - Kết quả: Tạo ra các cặp chuyển đổi hợp lệ (Trạng thái cũ v -> Trạng thái mới v').
+    #
+    # b. .smoothing(v_vars_list):
+    #    - Hành động: Xóa bỏ các biến hiện tại (v), chỉ giữ lại biến tương lai (v').
+    #    - Ý nghĩa: "Quên đi nơi xuất phát, chỉ giữ lại đích đến".
+    New_v_prime = (OldReachable & TR).smoothing(v_vars_list)
     
-    # HỢP NHẤT (Union):
-    Reachable = OldReachable | New_states
-    
-    # KIỂM TRA HỘI TỤ:
-    # Nếu tập trạng thái không còn nở rộng thêm được nữa -> Dừng lại.
-    if Reachable.equivalent(OldReachable):
+    # B3: ĐỔI TÊN BIẾN (RENAMING)
+    # - New_v_prime đang được mô tả bằng biến tương lai v' (ví dụ: p1_prime).
+    # - Để gộp vào Reachable, nó cần được mô tả bằng biến hiện tại v (ví dụ: p1).
+    # - Hàm .compose() dùng bản đồ (map) để thay thế toàn bộ v' thành v.
+    # - Ý nghĩa: Biến "tương lai" giờ trở thành "hiện tại" để làm bàn đạp cho vòng lặp sau.
+    New_v = New_v_prime.compose(v_prime_to_v_map)
+
+    # B4: HỢP NHẤT (UNION)
+    # - Gộp những trạng thái mới tìm thấy (New_v) vào tập trạng thái đã biết.
+    # - Phép '|' trong BDD tương đương với phép Hợp (Union) của tập hợp.
+    Reachable = OldReachable | New_v
+
+    # B5: KIỂM TRA HỘI TỤ (CONVERGENCE CHECK)
+    # - Hỏi: "Sau khi cố gắng bước thêm 1 bước, tập trạng thái có to ra tí nào không?"
+    # - Nếu Reachable vẫn y hệt OldReachable (không đổi), nghĩa là ta đã khám phá hết mọi ngóc ngách.
+    # -> DỪNG VÒNG LẶP
+    if Reachable == OldReachable:
         break
 ```
 **Phân tích Hiệu năng**
