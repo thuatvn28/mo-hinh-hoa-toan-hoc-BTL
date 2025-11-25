@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnml>
+  <net id="deadlock_demo_test1" type="http://www.pnml.org/version-2009/std/ptnet">
+    <page id="p1">
+
+      <!-- Places -->
+      <place id="P0"><initialMarking><text>1</text></initialMarking></place>
+      <place id="P1"><initialMarking><text>1</text></initialMarking></place>
+      <place id="P2"><initialMarking><text>1</text></initialMarking></place>
+      <place id="P3"/>
+
+      <!-- Transitions -->
+      <transition id="T0"/>
+      <transition id="T1"/>
+      <transition id="T2"/>
+
+      <!-- Arcs -->
+      <arc id="a0" source="P0" target="T0"/>
+      <arc id="a1" source="P1" target="T0"/>
+      <arc id="a2" source="T0" target="P3"/>
+      
+      <arc id="a3" source="P2" target="T1"/>
+      <arc id="a4" source="P3" target="T1"/>
+      <arc id="a5" source="T1" target="P0"/>
+      
+      <arc id="a6" source="P1" target="T2"/>
+      <arc id="a7" source="P2" target="T2"/>
+      <arc id="a8" source="T2" target="P1"/>
+      
+    </page>
+  </net>
+</pnml>
